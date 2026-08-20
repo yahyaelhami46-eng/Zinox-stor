@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZINOX STORE - متجر متكامل</title>
+  <!-- Firebase App & Auth SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #080b12;
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Header & Navigation */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 5%;
+      background: rgba(13, 17, 28, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(108, 92, 231, 0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-shadow: 0 0 10px rgba(108, 92, 231, 0.5);
+    }
+
+    .logo img { width: 32px; height: 32px; }
+
+    .menu-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .menu-btn span {
+      width: 28px;
+      height: 3px;
+      background: #a29bfe;
+      border-radius: 4px;
+      box-shadow: 0 0 8px #6c5ce7;
+    }
+
+    .user-profile-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .user-profile-box img { width: 28px; height: 28px; border-radius: 50%; }
+    .user-profile-box span { font-size: 14px; font-weight: bold; }
+    .btn-logout { background: #ff7675; color: #fff; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+
+    .btn-login-head {
+      background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      color: #fff; border: none; padding: 8px 15px; border-radius: 8px;
+      cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-login-head img { width: 18px; height: 18px; }
+
+    /* Overlay Sidebar Menu */
+    .overlay-menu {
+      position: fixed; top: 0; right: -100%; width: 280px; height: 100%;
+      background: #0d111d; border-left: 1px solid rgba(108, 92, 231, 0.2);
+      transition: 0.3s ease-in-out; padding: 30px 20px; z-index: 200;
+      box-shadow: -5px 0 20px rgba(0,0,0,0.5);
+    }
+    .overlay-menu.active { right: 0; }
+    .close-btn { background: none; border: none; color: #fff; font-size: 28px; cursor: pointer; float: left; }
+
+    .menu-links { list-style: none; margin-top: 50px; }
+    .menu-links li { margin-bottom: 12px; }
+    .menu-links a {
+      color: #fff; text-decoration: none; font-size: 16px; display: flex; align-items: center;
+      gap: 12px; padding: 12px 15px; background: rgba(255, 255, 255, 0.03); border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05); transition: 0.2s; cursor: pointer;
+    }
+    .menu-links a:hover { background: rgba(108, 92, 231, 0.2); border-color: #6c5ce7; }
+    .menu-links img { width: 24px; height: 24px; }
+
+    /* Sections */
+    .page-section { display: none; animation: fadeIn 0.4s ease-in-out; }
+    .page-section.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hero {
+      text-align: center; padding: 80px 20px;
+      background: radial-gradient(circle at 50% 40%, rgba(108, 92, 231, 0.15) 0%, transparent 60%);
+      min-height: 80vh; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .hero h1 { font-size: 45px; margin-bottom: 15px; }
+    .hero span { background: linear-gradient(90deg, #a29bfe, #00d2d3); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { color: #8a99ad; font-size: 18px; margin-bottom: 30px; }
+    
+    .hero-buttons { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+
+    .discord-btn {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: linear-gradient(135deg, #5865F2, #404EED); color: #fff; padding: 15px 30px;
+      border-radius: 30px; text-decoration: none; font-weight: bold; box-shadow: 0 4px 20px rgba(88, 101, 242, 0.4);
+      transition: 0.3s; cursor: pointer; border: none;
+    }
+    .discord-btn:hover { transform: translateY(-3px); }
+
+    .page-title { text-align: center; padding: 30px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .page-title img { width: 70px; height: 70px; }
+    .page-title h2 { font-size: 28px; color: #fff; }
+
+    .container { max-width: 1050px; margin: 0 auto; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; }
+
+    .card {
+      background: rgba(19, 23, 38, 0.8); border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px; padding: 30px 20px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); transition: all 0.3s ease; position: relative;
+    }
+    .card:hover { transform: translateY(-5px); border-color: #a29bfe; }
+    .card .png-icon { width: 65px; height: 65px; margin-bottom: 15px; object-fit: contain; }
+    .card h3 { font-size: 18px; margin-bottom: 10px; color: #fff; }
+    .card .price { font-size: 20px; color: #00b894; font-weight: 900; margin-bottom: 15px; }
+    .card .seller-info { font-size: 12px; color: #8a99ad; margin-bottom: 15px; }
+    
+    .btn-buy {
+      display: block; width: 100%; background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+      color: #fff; padding: 12px; border-radius: 12px; text-decoration: none; font-weight: bold; cursor: pointer; border: none;
+    }
+
+    .add-form-box {
+      background: rgba(19, 23, 38, 0.9); border: 1px solid rgba(108, 92, 231, 0.3);
+      border-radius: 20px; padding: 25px; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .add-form-box h3 { margin-bottom: 15px; color: #a29bfe; font-size: 20px; }
+    .form-input {
+      width: 100%; padding: 12px 15px; margin-bottom: 15px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px; color: #fff; font-size: 15px;
+    }
+    .form-input:focus { border-color: #6c5ce7; outline: none; }
+    .form-submit-btn {
+      background: #00b894; color: #fff; border: none; padding: 12px 25px;
+      border-radius: 10px; font-weight: bold; cursor: pointer; width: 100%; font-size: 16px;
+    }
+
+    /* Live Chat Box Overlay */
+    .chat-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px);
+      display: none; justify-content: center; align-items: center; z-index: 1100;
+    }
+    .chat-box {
+      background: #131629; border: 2px solid #6c5ce7; border-radius: 20px;
+      width: 90%; max-width: 450px; height: 500px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .chat-header {
+      background: rgba(108, 92, 231, 0.2); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(108, 92, 231, 0.3);
+    }
+    .chat-header h3 { font-size: 16px; color: #fff; }
+    .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .chat-message { padding: 10px 14px; border-radius: 12px; max-width: 80%; font-size: 14px; word-break: break-word; }
+    .msg-incoming { background: rgba(255,255,255,0.08); align-self: flex-start; color: #fff; }
+    .msg-outgoing { background: #6c5ce7; align-self: flex-end; color: #fff; }
+    
+    .chat-input-area { padding: 15px; background: #0d111d; display: flex; gap: 10px; border-top: 1px solid rgba(255,255,255,0.05); }
+    .chat-input-area input { flex: 1; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; }
+    .chat-input-area button { background: #6c5ce7; color: #fff; border: none; padding: 0 20px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+    /* Login / Register Modal */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(5px);
+      display: none; justify-content: center; align-items: center; z-index: 1000;
+    }
+    .modal-box {
+      background: #131629; border: 2px solid #6c5ce7; border-radius: 20px; padding: 30px;
+      width: 90%; max-width: 380px; text-align: center; position: relative;
+    }
+    .modal-close { position: absolute; top: 15px; left: 15px; font-size: 24px; cursor: pointer; color: #a29bfe; }
+    .modal-box h2 { margin-bottom: 20px; color: #fff; }
+    .auth-input {
+      width: 100%; padding: 12px; margin-bottom: 12px; background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; font-size: 14px;
+    }
+    .login-btn {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 10px;
+      text-decoration: none; font-weight: bold; font-size: 15px; border: none; cursor: pointer;
+    }
+    .login-email-submit { background: #6c5ce7; color: #fff; }
+    .switch-auth { margin-top: 15px; font-size: 13px; color: #a29bfe; cursor: pointer; text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <img src="https://img.icons8.com/neon/96/lightning-bolt.png" alt="Zinox Logo">
+      ZINOX STORE
+    </div>
+    
+    <div class="header-right">
+      <div id="authContainer">
+        <button class="btn-login-head" onclick="openLogin()">
+          <img src="https://img.icons8.com/color/48/user.png" alt="User"> تسجيل الدخول
+        </button>
+      </div>
+
+      <button class="menu-btn" onclick="toggleMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sidebar Menu -->
+  <div class="overlay-menu" id="sideMenu">
+    <button class="close-btn" onclick="toggleMenu()">&times;</button>
+    <ul class="menu-links">
+      <li><a onclick="showPage('homePage')"><img src="https://img.icons8.com/fluency/48/home.png"> الرئيسية</a></li>
+      <li><a onclick="showPage('ffPage')"><img src="https://img.icons8.com/color/48/free-fire.png"> Free Fire</a></li>
+      <li><a onclick="showPage('robuxPage')"><img src="https://img.icons8.com/color/48/roblox.png"> Robux Shop</a></li>
+      <li><a onclick="showPage('bfPage')"><img src="https://img.icons8.com/fluency/48/skull.png"> Blox Fruits</a></li>
+      <li><a onclick="showPage('tradePage')"><img src="https://img.icons8.com/fluency/48/refresh.png"> Trade Blox Fruits</a></li>
+      <li><a onclick="showPage('brainrotPage')"><img src="https://img.icons8.com/fluency/48/brain.png"> Steal a Brainrot</a></li>
+    </ul>
+  </div>
+
+  <!-- Main Content Wrapper -->
+  <main>
+    <section id="homePage" class="page-section active">
+      <div class="hero">
+        <h1>Welcome to <span>ZINOX STORE</span></h1>
+        <p>المتجر الأفضل والأسرع لشحن وبيع جميع منتجات الألعاب</p>
+        <div class="hero-buttons">
+          <a href="https://discord.gg/gA7NxmP5s" target="_blank" class="discord-btn" style="background: #5865F2;">
+            <img src="https://img.icons8.com/color/48/discord-v2.png" alt="Discord" style="width:24px; height:24px;"> Join Discord Server
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="ffPage" class="page-section">
+      <div class="page-title"><img src="https://img.icons8.com/color/96/free-fire.png"><h2>باقات Free Fire</h2></div>
+      <div class="container"><div class="grid">
+        <div class="card"><img src="https://img.icons8.com/color/96/diamond.png" class="png-icon"><h3>210 جوهرة</h3><div class="price">24 درهم</div><a href="https://discord.gg/gA7NxmP5s" class="btn-buy">شراء الآن</a></div>
+        <div class="card"><img src="https://img.icons8.com/color/96/diamond.png" class="png-icon"><h3>530 جوهرة</h3><div class="price">58 درهم</div><a href="https://discord.gg/gA7NxmP5s" class="btn-buy">شراء الآن</a></div>
+      </div></div>
+    </section>
+
+    <section id="robuxPage" class="page-section">
+      <div class="page-title"><img src="https://img.icons8.com/color/96/roblox.png"><h2>باقات Robux</h2></div>
+      <div class="container"><div class="grid">
+        <div class="card"><img src="https://img.icons8.com/color/96/stack-of-coins.png" class="png-icon"><h3>800 Robux</h3><div class="price">100 درهم</div><a href="https://discord.gg/gA7NxmP5s" class="btn-buy">شراء الآن</a></div>
+        <div class="card"><img src="https://img.icons8.com/color/96/stack-of-coins.png" class="png-icon"><h3>1700 Robux</h3><div class="price">200 درهم</div><a href="https://discord.gg/gA7NxmP5s" class="btn-buy">شراء الآن</a></div>
+      </div></div>
+    </section>
+
+    <!-- Blox Fruits Page -->
+    <section id="bfPage" class="page-section">
+      <div class="page-title">
+        <img src="https://img.icons8.com/fluency/96/skull.png">
+        <h2>سوق Blox Fruits</h2>
+        <p style="color:#8a99ad;">بيع واشتر الفواكه والخدمات مباشرة من الأعضاء</p>
+      </div>
+      <div class="container">
+        <div class="add-form-box">
+          <h3>➕ أضف فاكهة أو حساب للبيع</h3>
+          <input type="text" id="bfItemName" class="form-input" placeholder="اسم السلعة (مثال: Permanent Buddha)">
+          <input type="text" id="bfItemPrice" class="form-input" placeholder="السعر (مثال: 150 درهم)">
+          <input type="text" id="bfItemImg" class="form-input" placeholder="رابط صورة السلعة (اختياري)">
+          <button class="form-submit-btn" onclick="addMarketItem('bf')">نشر السلعة في السوق</button>
+        </div>
+
+        <h3 style="margin-bottom: 15px; color:#fff;">السلع المعروضة من الأعضاء:</h3>
+        <div class="grid" id="bfGrid">
+          <div class="card">
+            <img src="https://img.icons8.com/color/96/buddha.png" class="png-icon">
+            <h3>Permanent Buddha</h3>
+            <div class="price">170 درهم</div>
+            <div class="seller-info">بواسطة: Admin</div>
+            <button class="btn-buy" onclick="openChat('Admin', 'Permanent Buddha')">تواصل للشراء</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Steal a Brainrot Page -->
+    <section id="brainrotPage" class="page-section">
+      <div class="page-title">
+        <img src="https://img.icons8.com/fluency/96/brain.png">
+        <h2>Steal a Brainrot Market</h2>
+        <p style="color:#8a99ad;">اعرض السكربتات والخدمات الخاصة بك للبيع</p>
+      </div>
+      <div class="container">
+        <div class="add-form-box">
+          <h3>➕ أضف سكربت أو منتج للبيع</h3>
+          <input type="text" id="brItemName" class="form-input" placeholder="اسم المنتج (مثال: VIP Script Pass)">
+          <input type="text" id="brItemPrice" class="form-input" placeholder="السعر (مثال: 30 درهم)">
+          <input type="text" id="brItemImg" class="form-input" placeholder="رابط صورة المنتج (اختياري)">
+          <button class="form-submit-btn" onclick="addMarketItem('br')">نشر المنتج في السوق</button>
+        </div>
+
+        <h3 style="margin-bottom: 15px; color:#fff;">المنتجات المعروضة من الأعضاء:</h3>
+        <div class="grid" id="brGrid">
+          <div class="card">
+            <img src="https://img.icons8.com/color/96/magic-wand.png" class="png-icon">
+            <h3>VIP Script Pass</h3>
+            <div class="price">30 درهم</div>
+            <div class="seller-info">بواسطة: Zinox</div>
+            <button class="btn-buy" onclick="openChat('Zinox', 'VIP Script Pass')">تواصل للشراء</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tradePage" class="page-section">
+      <div class="page-title"><img src="https://img.icons8.com/fluency/96/refresh.png"><h2>Trade Blox Fruits</h2></div>
+      <div class="container">
+        <div class="add-form-box">
+          <h3>➕ أضف عرض تبادل جديد</h3>
+          <input type="text" id="haveFruit" class="form-input" placeholder="ما تمتلكه (مثال: Dragon)">
+          <input type="text" id="wantFruit" class="form-input" placeholder="ما تريد (مثال: Kitsune)">
+          <button class="form-submit-btn" onclick="submitTrade()">نشر العرض</button>
+        </div>
+        <div class="grid" id="tradeGrid">
+          <div class="card">
+            <img src="https://img.icons8.com/color/96/dragon.png" class="png-icon">
+            <h3>لديك: Dragon<br>تريد: Kitsune</h3>
+            <div class="price" style="font-size:14px; color:#a29bfe;">بواسطة: Admin</div>
+            <button class="btn-buy" style="background:#00b894;" onclick="openChat('Admin', 'Trade: Dragon -> Kitsune')">تواصل للتبادل</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Live Chat Window Overlay -->
+  <div class="chat-overlay" id="chatOverlay">
+    <div class="chat-box">
+      <div class="chat-header">
+        <h3 id="chatTitle">محادثة الشراء مع البائع</h3>
+        <span class="close-btn" style="font-size:22px;" onclick="closeChat()">&times;</span>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-message msg-incoming">أهلاً بك! أنا مهتم بشراء هذه السلعة، هل هي متاحة؟</div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInputMsg" placeholder="اكتب رسالتك هنا..." onkeypress="handleChatEnter(event)">
+        <button onclick="sendChatMessage()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login / Register Modal -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-box">
+      <span class="modal-close" onclick="closeLogin()">&times;</span>
+      <h2 id="modalTitle">تسجيل الدخول</h2>
+      
+      <input type="text" id="usernameInput" class="auth-input" placeholder="اسم المستخدم (Username)">
+      <input type="password" id="passwordInput" class="auth-input" placeholder="كلمة المرور (Password)">
+      <input type="password" id="confirmPasswordInput" class="auth-input" placeholder="تأكيد كلمة المرور (Confirm Password)" style="display: none;">
+      
+      <button class="login-btn login-email-submit" id="authSubmitBtn" onclick="handleAuth()">تسجيل الدخول</button>
+      
+      <div class="switch-auth" id="switchAuthText" onclick="toggleAuthMode()">ليس لديك حساب؟ إنشاء حساب جديد (Register)</div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyYOUR_API_KEY_HERE",
+      authDomain: "your-app.firebaseapp.com",
+      projectId: "your-app",
+      storageBucket: "your-app.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123:web:abc"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    let isRegisterMode = false;
+
+    function toggleAuthMode() {
+      isRegisterMode = !isRegisterMode;
+      const modalTitle = document.getElementById('modalTitle');
+      const confirmInput = document.getElementById('confirmPasswordInput');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const switchText = document.getElementById('switchAuthText');
+
+      if (isRegisterMode) {
+        modalTitle.innerText = "إنشاء حساب جديد (Register)";
+        confirmInput.style.display = 'block';
+        submitBtn.innerText = "تسجيل حساب جديد";
+        switchText.innerText = "لديك حساب بالفعل؟ تسجيل الدخول (Login)";
+      } else {
+        modalTitle.innerText = "تسجيل الدخول";
+        confirmInput.style.display = 'none';
+        submitBtn.innerText = "تسجيل الدخول";
+        switchText.innerText = "ليس لديك حساب؟ إنشاء حساب جديد (Register)";
+      }
+    }
+
+    auth.onAuthStateChanged((user) => {
+      const authContainer = document.getElementById('authContainer');
+      if (user) {
+        let username = user.email.split('@')[0];
+        if(user.displayName) username = user.displayName;
+
+        authContainer.innerHTML = `
+          <div class="user-profile-box">
+            <img src="${user.photoURL || 'https://img.icons8.com/color/48/user.png'}" alt="User">
+            <span>${username}</span>
+            <button class="btn-logout" onclick="logout()">خروج</button>
+          </div>
+        `;
+        closeLogin();
+      } else {
+        authContainer.innerHTML = `
+          <button class="btn-login-head" onclick="openLogin()">
+            <img src="https://img.icons8.com/color/48/user.png" alt="User"> تسجيل الدخول
+          </button>
+        `;
+      }
+    });
+
+    function handleAuth() {
+      const username = document.getElementById('usernameInput').value.trim();
+      const password = document.getElementById('passwordInput').value;
+      const confirmPassword = document.getElementById('confirmPasswordInput').value;
+
+      if (!username || !password) {
+        alert("المرجو ملء جميع الحقول المطلوبة!");
+        return;
+      }
+
+      const fakeEmail = `${username.toLowerCase().replace(/\s+/g, '')}@zinoxstore.com`;
+
+      if (isRegisterMode) {
+        if (password !== confirmPassword) {
+          alert("⚠️ كلمة المرور وتأكيد كلمة المرور غير متطابقين!");
+          return;
+        }
+        if (password.length < 6) {
+          alert("⚠️ يجب أن تكون كلمة المرور مكونة من 6 أحرف أو أرقام على الأقل!");
+          return;
+        }
+
+        auth.createUserWithEmailAndPassword(fakeEmail, password)
+          .then((cred) => {
+            cred.user.updateProfile({ displayName: username });
+            alert("تم إنشاء الحساب بنجاح!");
+          })
+          .catch((error) => {
+            alert("خطأ في التسجيل: " + error.message);
+          });
+      } else {
+        auth.signInWithEmailAndPassword(fakeEmail, password)
+          .catch((error) => {
+            alert("خطأ في تسجيل الدخول: تأكد من اسم المستخدم أو كلمة المرور!");
+          });
+      }
+    }
+
+    function logout() { auth.signOut(); }
+
+    function addMarketItem(type) {
+      const user = auth.currentUser;
+      if (!user) {
+        alert("⚠️ يجب عليك تسجيل الدخول أولاً لكي تتمكن من نشر السلع!");
+        openLogin();
+        return;
+      }
+
+      const name = document.getElementById(type === 'bf' ? 'bfItemName' : 'brItemName').value;
+      const price = document.getElementById(type === 'bf' ? 'bfItemPrice' : 'brItemPrice').value;
+      let imgUrl = document.getElementById(type === 'bf' ? 'bfItemImg' : 'brItemImg').value;
+
+      if (!name || !price) { alert("المرجو ملء اسم السلعة والسعر!"); return; }
+      if (!imgUrl) { imgUrl = type === 'bf' ? 'https://img.icons8.com/color/96/buddha.png' : 'https://img.icons8.com/color/96/magic-wand.png'; }
+
+      const sellerName = user.displayName || user.email.split('@')[0];
+      const gridId = type === 'bf' ? 'bfGrid' : 'brGrid';
+      const grid = document.getElementById(gridId);
+
+      const newCard = document.createElement('div');
+      newCard.className = 'card';
+      newCard.innerHTML = `
+        <img src="${imgUrl}" class="png-icon">
+        <h3>${name}</h3>
+        <div class="price">${price}</div>
+        <div class="seller-info">بواسطة: ${sellerName}</div>
+        <button class="btn-buy" onclick="openChat('${sellerName}', '${name}')">تواصل للشراء</button>
+      `;
+
+      grid.prepend(newCard);
+      
+      document.getElementById(type === 'bf' ? 'bfItemName' : 'brItemName').value = '';
+      document.getElementById(type === 'bf' ? 'bfItemPrice' : 'brItemPrice').value = '';
+      document.getElementById(type === 'bf' ? 'bfItemImg' : 'brItemImg').value = '';
+      alert("تم نشر السلعة في السوق بنجاح!");
+    }
+
+    function submitTrade() {
+      const user = auth.currentUser;
+      if (!user) {
+        alert("⚠️ يجب عليك تسجيل الدخول أولاً لنشر عروض التبادل!");
+        openLogin();
+        return;
+      }
+
+      const have = document.getElementById('haveFruit').value;
+      const want = document.getElementById('wantFruit').value;
+      if (!have || !want) { alert("المرجو ملء جميع خانات التبادل!"); return; }
+
+      const userName = user.displayName || user.email.split('@')[0];
+      const tradeGrid = document.getElementById('tradeGrid');
+      const newCard = document.createElement('div');
+      newCard.className = 'card';
+      newCard.innerHTML = `
+        <img src="https://img.icons8.com/color/96/buddha.png" class="png-icon">
+        <h3>لديك: ${have}<br>تريد: ${want}</h3>
+        <div class="price" style="font-size:14px; color:#a29bfe;">بواسطة: ${userName}</div>
+        <button class="btn-buy" style="background:#00b894;" onclick="openChat('${userName}', 'Trade: ${have} -> ${want}')">تواصل للتبادل</button>
+      `;
+      tradeGrid.prepend(newCard);
+      document.getElementById('haveFruit').value = '';
+      document.getElementById('wantFruit').value = '';
+      alert("تم نشر العرض بنجاح!");
+    }
+
+    let currentSeller = "";
+    let currentItem = "";
+
+    function openChat(seller, item) {
+      const user = auth.currentUser;
+      if (!user) {
+        alert("⚠️ يجب عليك تسجيل الدخول أولاً لتتمكن من مراسلة البائع!");
+        openLogin();
+        return;
+      }
+
+      currentSeller = seller;
+      currentItem = item;
+      document.getElementById('chatTitle').innerText = `محادثة الشراء مع: ${seller}`;
+      document.getElementById('chatOverlay').style.display = 'flex';
+      
+      const chatMessages = document.getElementById('chatMessages');
+      chatMessages.innerHTML = `
+        <div class="chat-message msg-incoming">مرحباً بك! أنا البائع ${seller}. هل أنت مهتم بمنتج "${item}"؟</div>
+      `;
+    }
+
+    function closeChat() {
+      document.getElementById('chatOverlay').style.display = 'none';
+    }
+
+    function sendChatMessage() {
+      const user = auth.currentUser;
+      if (!user) {
+        alert("انتهت الجلسة، المرجو تسجيل الدخول.");
+        openLogin();
+        return;
+      }
+
+      const input = document.getElementById('chatInputMsg');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const chatMessages = document.getElementById('chatMessages');
+      
+      const userMsg = document.createElement('div');
+      userMsg.className = 'chat-message msg-outgoing';
+      userMsg.innerText = text;
+      chatMessages.appendChild(userMsg);
+      input.value = '';
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      setTimeout(() => {
+        const replyMsg = document.createElement('div');
+        replyMsg.className = 'chat-message msg-incoming';
+        replyMsg.innerText = `تم استلام رسالتك. سيرد عليك ${currentSeller} قريباً عبر المتجر أو ديسكورد.`;
+        chatMessages.appendChild(replyMsg);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }, 1000);
+    }
+
+    function handleChatEnter(e) {
+      if (e.key === 'Enter') {
+        sendChatMessage();
+      }
+    }
+
+    function toggleMenu() { document.getElementById('sideMenu').classList.toggle('active'); }
+    function showPage(pageId) {
+      document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      document.getElementById('sideMenu').classList.remove('active');
+      window.scrollTo(0, 0);
+    }
+    function openLogin() { document.getElementById('loginModal').style.display = 'flex'; }
+    function closeLogin() { document.getElementById('loginModal').style.display = 'none'; }
+  </script>
+</body>
+</html>
